@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ContentflowSystem/contentflow",
+  "title": "ContentFlow",
+  "description": "Plan campaigns and in-app content as drafts, check your workspace and review results.",
+  "version": "1.3.0",
+  "websiteUrl": "https://dev.contentflow.click/ai-apps.html",
+  "repository": {
+    "url": "https://github.com/ContentflowSystem/contentflow-ai",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.contentflow.click/mcp"
+    }
+  ]
+}

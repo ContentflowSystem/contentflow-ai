@@ -1,0 +1,3519 @@
+{
+  "tools": [
+    {
+      "name": "contentflow_start",
+      "title": "Start here",
+      "description": "Call this first. Returns what you can help this person with (by goal, with the tools for each), who is signed in and their role, whether this connection can create drafts, the rules of the road and what to read. Before this: nothing. After this: workspace_checkup when signed in, product_guide to explain a feature, setup_plan to connect an app; read contentflow://guide/modelling before plan_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "concept_explain",
+      "title": "Explain a ContentFlow concept",
+      "description": "Explains one ContentFlow concept exactly as the platform defines it. Use before relying on a concept. Topics: block-type, instance, collection, segment, campaign, journey, string, languages, test-vs-live, approval, keys, consent. After this: docs_search for depth, plan_check to apply it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "block-type",
+              "instance",
+              "collection",
+              "segment",
+              "campaign",
+              "journey",
+              "string",
+              "languages",
+              "test-vs-live",
+              "approval",
+              "keys",
+              "consent"
+            ]
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "docs_search",
+      "title": "Search the developer docs",
+      "description": "Searches https://dev.contentflow.click (every guide, SDK page and the REST reference) and returns matching passages with links. Quote what it returns and link it; do not answer from memory. After this: sdk_snippet for platform code, concept_explain for concepts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "description": "Words to look for, e.g. \"collection carousel targeting\" or \"push token consent\""
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "plan_check",
+      "title": "Check a plan against the modelling rules",
+      "description": "Checks a whole job (block types, segments, instances, strings, goals, campaigns, journeys) against ContentFlow's modelling rules (contentflow://guide/modelling, M0–M16) before anything is created, and returns findings with fixes, a summary to show the user, and the plan normalized (externalIds filled, every instance a draft).\nDescribe the WHOLE job in one plan: every type, segment and instance, cross-referenced by ref. Field values are keyed by tag; a collection value is the ordered list of item refs.\nContent you do not have yet (images, links, copy the user has not given): leave the tag out of values. Never put a placeholder. Missing required values are listed in summary.missingContent for the user to supply.\nWhat already exists is read from the workspace automatically when this connection is signed in; otherwise pass `workspace` (types, segments, instances), or duplicates of existing objects cannot be caught.\nReturns the plan's hash: plan_apply needs it, so what is created is exactly what the user saw.\nBefore this: read contentflow://guide/modelling. After this: fix every error and check again; then show the user the summary and warnings, and plan_apply with the hash once they agree. Nothing is written by this tool.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "object",
+            "properties": {
+              "goal": {
+                "type": "string",
+                "description": "The user's request in their words"
+              },
+              "blockTypes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "Immutable key, ^[a-z0-9_]+$. Names the UI shape, never one piece of content."
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "screen": {
+                      "type": "string",
+                      "description": "Where the app renders it, e.g. \"Home\""
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tag": {
+                            "type": "string",
+                            "description": "Starts with '#', e.g. '#title'. Values are addressed by tag."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "text | textarea | image | number | select | toggle | url | collection"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "default": {},
+                          "options": {
+                            "type": "array",
+                            "items": {}
+                          },
+                          "maxLength": {
+                            "type": "number"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "allowedBlockKeys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "collection only: the block type keys its items may be"
+                          },
+                          "minItems": {
+                            "type": "number"
+                          },
+                          "maxItems": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "tag",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "interruptive": {
+                      "type": "boolean",
+                      "description": "Renders as a popup / modal"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Why an existing type cannot be reused. Required when a plan adds more than 2 types."
+                    },
+                    "renderer": {
+                      "type": "string",
+                      "description": "The app code that renders this type (file or component). A type no code renders never reaches a screen."
+                    },
+                    "renders": {
+                      "type": "string",
+                      "enum": [
+                        "first",
+                        "all"
+                      ],
+                      "description": "How the app reads this type: 'first' (getBlock(key), one slot) or 'all' (getBlocks(key), every eligible instance as a list)"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id other objects use to point at this segment"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Describes the people (\"Pro plan, 30+ days\"), never the content"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "rules": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "As the segments API takes them: { \"logicalOperator\": \"AND\" | \"OR\", \"rules\": [{ \"field\": \"customAttributes.plan\", \"operator\": \"equals\", \"value\": \"pro\" }] }. Fields and operators come from attributes_catalog."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "rules"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "instances": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id; collections list items by ref"
+                    },
+                    "blockKey": {
+                      "type": "string",
+                      "description": "The block type this is an instance of (planned or existing)"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "externalId": {
+                      "type": "string",
+                      "description": "Stable id that makes re-applying the plan update instead of duplicate. Filled in when missing."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Always draft. Going live is a human approval."
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Segment refs (planned) or names/ids (existing). Empty or absent = all users."
+                    },
+                    "values": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Source-language values keyed by tag"
+                    },
+                    "i18n": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      },
+                      "description": "Other languages on the SAME instance: { \"en\": { \"#title\": \"…\" } }"
+                    },
+                    "ab": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "A/B variants on this instance"
+                    },
+                    "schedule": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string"
+                        },
+                        "end": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Window in the WORKSPACE time zone: \"2026-10-10\" (whole days) or \"2026-10-10T09:00\" (wall clock). An ISO instant with an offset (\"…Z\", \"…+03:00\") is used as is."
+                    },
+                    "frequency": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Display rule (once per user, every N days, caps). Never a block field."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "blockKey",
+                    "title",
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "strings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "An app string key (strings_search)"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "description": "The language this value is for, e.g. \"ar\". Absent: the source text."
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "goals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "ar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What the goal is called in each language"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "event",
+                        "tap",
+                        "link"
+                      ],
+                      "description": "'event': the app sends a named event (app_events_list); 'tap': a tap on a block instance; 'link': opening a URL"
+                    },
+                    "event": {
+                      "type": "string",
+                      "description": "kind 'event': the event name, exactly as app_events_list shows it"
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "prop": {
+                            "type": "string",
+                            "description": "An event property name"
+                          },
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "is",
+                              "is_not",
+                              "contains",
+                              "gte",
+                              "lte"
+                            ]
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "prop",
+                          "op",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "kind 'event': at most 5 property conditions, all must hold"
+                    },
+                    "instanceId": {
+                      "type": "string",
+                      "description": "kind 'tap': the block instance id (block_type_get)"
+                    },
+                    "url": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "contains",
+                            "is",
+                            "starts_with"
+                          ]
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ],
+                      "additionalProperties": false,
+                      "description": "kind 'link': which URLs count"
+                    },
+                    "count": {
+                      "type": "string",
+                      "enum": [
+                        "every",
+                        "once_per_day"
+                      ],
+                      "description": "'every' completion (default) or at most once per person per day"
+                    },
+                    "inConversions": {
+                      "type": "boolean",
+                      "description": "Counted in the Conversions numbers (default true)"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Created paused; a person turns each one on in Analytics → Goals"
+              },
+              "campaigns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Internal name, e.g. \"Ramadan cashback, Pro customers\""
+                    },
+                    "channel": {
+                      "type": "string",
+                      "enum": [
+                        "push",
+                        "inapp",
+                        "banner",
+                        "email",
+                        "sms",
+                        "whatsapp"
+                      ],
+                      "description": "One channel per campaign. 'push', 'sms', 'whatsapp' and 'email' send a message once a person approves and activates it; 'inapp' and 'banner' show in the app"
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Segment refs (planned) or names/ids (existing). Empty or absent = all users."
+                    },
+                    "exclude": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Segments whose members never get it, even when they are in `segments`: refs (planned) or names/ids (existing)."
+                    },
+                    "content": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Headline (SMS and WhatsApp have none; leave it empty there)"
+                          },
+                          "body": {
+                            "type": "string",
+                            "description": "The message text"
+                          },
+                          "cta": {
+                            "type": "string",
+                            "description": "Button text"
+                          },
+                          "url": {
+                            "type": "string",
+                            "description": "Where the button or tap goes (https:// or an app link)"
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "description": "https:// image (push, in-app, banner, email)"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "body"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Copy per language: { \"en\": { … }, \"ar\": { … } }. Every workspace language should have one."
+                    },
+                    "schedule": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string"
+                        },
+                        "end": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Window in the WORKSPACE time zone, as for instances. Absent: from today for 30 days."
+                    },
+                    "promotional": {
+                      "type": "boolean",
+                      "description": "Marketing message: needs the person's marketing consent for the channel. Absent = a service message."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "channel",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Created as drafts; campaign_submit_for_review sends one for approval"
+              },
+              "journeys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "trigger": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "segment_entry",
+                            "inactivity",
+                            "event",
+                            "manual"
+                          ],
+                          "description": "'segment_entry': someone joins a segment; 'inactivity': N days without opening the app; 'event': the app sends an event; 'manual': a person enrolls people"
+                        },
+                        "segment": {
+                          "type": "string",
+                          "description": "segment_entry: segment ref or name"
+                        },
+                        "days": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365,
+                          "description": "inactivity: days"
+                        },
+                        "event": {
+                          "type": "string",
+                          "description": "event: SIGN_UP, SIGN_IN or an app event name from app_events_list"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "wait": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 365
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "minutes",
+                                  "hours",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "unit"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "send": {
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "push",
+                                  "inapp",
+                                  "sms",
+                                  "whatsapp"
+                                ],
+                                "description": "'push', 'sms', 'whatsapp', or 'inapp' (a message in the app's inbox). Journeys have no email or banner step."
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "Headline (none for SMS and WhatsApp)"
+                              },
+                              "body": {
+                                "type": "string",
+                                "description": "The message text, in the workspace source language"
+                              },
+                              "i18n": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "body": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "body"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "The same message in the workspace's other languages: { \"ar\": { \"title\": \"…\", \"body\": \"…\" } }"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "branch": {
+                            "type": "object",
+                            "properties": {
+                              "segment": {
+                                "type": "string",
+                                "description": "Segment ref (planned) or name/id (existing): \"is this person in it?\""
+                              },
+                              "yes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "wait": {
+                                      "$ref": "#/properties/plan/properties/journeys/items/properties/steps/items/properties/wait"
+                                    },
+                                    "send": {
+                                      "$ref": "#/properties/plan/properties/journeys/items/properties/steps/items/properties/send"
+                                    }
+                                  },
+                                  "additionalProperties": false,
+                                  "description": "Exactly one of wait or send"
+                                }
+                              },
+                              "no": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/plan/properties/journeys/items/properties/steps/items/properties/branch/properties/yes/items"
+                                }
+                              }
+                            },
+                            "required": [
+                              "segment",
+                              "yes",
+                              "no"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Exactly one of wait, send or branch (a branch holds waits and sends)"
+                      },
+                      "description": "At most 12 steps in all, branches included"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "trigger",
+                    "steps"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Created as drafts; a person reviews and starts each one in the dashboard"
+              },
+              "surveys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "ar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What the team calls it, e.g. { \"en\": \"App NPS, Q4\" }"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "nps",
+                        "csat",
+                        "choice"
+                      ],
+                      "description": "'nps': 0-10 likelihood to recommend; 'csat': 1-5 satisfaction; 'choice': pick from 2 to 8 options"
+                    },
+                    "question": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/en"
+                        },
+                        "ar": {
+                          "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/ar"
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The one question people see, in each language"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "object",
+                            "properties": {
+                              "en": {
+                                "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/en"
+                              },
+                              "ar": {
+                                "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/ar"
+                              }
+                            },
+                            "required": [
+                              "en"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "'choice' only: 2 to 8 options"
+                    },
+                    "multi": {
+                      "type": "boolean",
+                      "description": "'choice' only: people may pick more than one"
+                    },
+                    "commentPrompt": {
+                      "$ref": "#/properties/plan/properties/surveys/items/properties/options/items/properties/label",
+                      "description": "Asks for a written comment after the answer"
+                    },
+                    "thanks": {
+                      "$ref": "#/properties/plan/properties/surveys/items/properties/options/items/properties/label",
+                      "description": "Shown after answering"
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "EXISTING segment names or ids (segments_list). Empty or absent = everyone."
+                    },
+                    "screen": {
+                      "type": "string",
+                      "description": "The app screen it shows on, e.g. \"Home\". Absent = any screen."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "kind",
+                    "question"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "In-app surveys, created as drafts; a person turns each one on in Surveys"
+              }
+            },
+            "required": [
+              "goal"
+            ],
+            "additionalProperties": false
+          },
+          "workspace": {
+            "type": "object",
+            "properties": {
+              "blockTypes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "$ref": "#/properties/plan/properties/blockTypes/items/properties/key"
+                    },
+                    "name": {
+                      "$ref": "#/properties/plan/properties/blockTypes/items/properties/name"
+                    },
+                    "screen": {
+                      "$ref": "#/properties/plan/properties/blockTypes/items/properties/screen"
+                    },
+                    "fields": {
+                      "$ref": "#/properties/plan/properties/blockTypes/items/properties/fields"
+                    },
+                    "interruptive": {
+                      "$ref": "#/properties/plan/properties/blockTypes/items/properties/interruptive"
+                    },
+                    "renders": {
+                      "$ref": "#/properties/plan/properties/blockTypes/items/properties/renders"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "rules": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "instances": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "blockKey": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "blockKey"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "goals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "campaigns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "journeys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "surveys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "appEvents": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "card_type_validate",
+      "title": "Validate a block type definition",
+      "description": "Validates one block type (definition) the way the server will, plus the modelling rules that apply to types (reuse, audience fields, renderer). Returns the exact POST /cards/register request for the developer to run from a server or CI with the write key. It never sends it; card_type_register does, when the connection has the write key. Before this: plan_check for the whole job. After this: a developer registers it (or card_type_register); sdk_key_check after the first instance is published to Test.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Immutable key, ^[a-z0-9_]+$. Names the UI shape, never one piece of content."
+              },
+              "name": {
+                "type": "string"
+              },
+              "screen": {
+                "type": "string",
+                "description": "Where the app renders it, e.g. \"Home\""
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "tag": {
+                      "type": "string",
+                      "description": "Starts with '#', e.g. '#title'. Values are addressed by tag."
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "text | textarea | image | number | select | toggle | url | collection"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "default": {},
+                    "options": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "maxLength": {
+                      "type": "number"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "allowedBlockKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "collection only: the block type keys its items may be"
+                    },
+                    "minItems": {
+                      "type": "number"
+                    },
+                    "maxItems": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "tag",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "interruptive": {
+                "type": "boolean",
+                "description": "Renders as a popup / modal"
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why an existing type cannot be reused. Required when a plan adds more than 2 types."
+              },
+              "renderer": {
+                "type": "string",
+                "description": "The app code that renders this type (file or component). A type no code renders never reaches a screen."
+              },
+              "renders": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "all"
+                ],
+                "description": "How the app reads this type: 'first' (getBlock(key), one slot) or 'all' (getBlocks(key), every eligible instance as a list)"
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "fields"
+            ],
+            "additionalProperties": false
+          },
+          "existingTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "$ref": "#/properties/definition/properties/key"
+                },
+                "name": {
+                  "$ref": "#/properties/definition/properties/name"
+                },
+                "screen": {
+                  "$ref": "#/properties/definition/properties/screen"
+                },
+                "fields": {
+                  "$ref": "#/properties/definition/properties/fields"
+                },
+                "interruptive": {
+                  "$ref": "#/properties/definition/properties/interruptive"
+                },
+                "renders": {
+                  "$ref": "#/properties/definition/properties/renders"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "fields"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Block types already in the workspace, so duplicates are caught"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "sdk_key_check",
+      "title": "Check an SDK key against the live API",
+      "description": "Calls GET /sdk/v1/sync with a publishable key (read-only, no device is created) and reports what an anonymous device receives right now: block keys and instance counts, the workspace feature switches. Use it to verify an integration. Takes only publishable keys (<ws>_test, <ws>_app, <ws>_cfpk…); refuses secret, write and read keys. Before this: publish an instance to Test in the dashboard. After this: sdk_snippet, or docs_search \"when it doesn't work\".",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Publishable key. Defaults to CONTENTFLOW_SDK_KEY."
+          },
+          "locale": {
+            "type": "string",
+            "description": "Locale to request, e.g. \"ar\" or \"en\" (default \"en\")"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "sdk_snippet",
+      "title": "SDK install and first-block code",
+      "description": "Returns the install step and the \"show your first block\" code for one platform, verbatim from https://dev.contentflow.click/get-started.html. Use it instead of writing integration code from memory. Platforms: JavaScript, React, React Native, Swift, Kotlin, Flutter, REST. After this: sdk_key_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "JavaScript",
+              "React",
+              "React Native",
+              "Swift",
+              "Kotlin",
+              "Flutter",
+              "REST"
+            ]
+          }
+        },
+        "required": [
+          "platform"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "block_types_list",
+      "title": "List block types",
+      "description": "Every block type in the workspace: key, name, screen, fields (tag, type) and how many instances each has by status. Call this before planning content so you reuse a type instead of creating one (M1). After this: block_type_get for one type's instances, plan_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "block_type_get",
+      "title": "Get a block type and its instances",
+      "description": "One block type: its fields and every instance (title, status, audience, schedule, translations, A/B test). Values are in the workspace source language (strings_overview); translatedTo lists the other languages filled in. After this: block_instance_get for an instance's values.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "Block type key, e.g. \"home_banner\""
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "block_instance_get",
+      "title": "Get one instance with its values",
+      "description": "One block instance in full: values by tag, other languages (i18n), A/B test, frequency rule, audience, schedule and its counters. After this: plan_check to propose a change.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "Block type key"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Instance id from block_type_get"
+          }
+        },
+        "required": [
+          "key",
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "segments_list",
+      "title": "List segments",
+      "description": "The workspace's segments: name, rules and how many people are in each. people.kind \"live\" = recounted when this call was answered (its asOf), for this environment. Filter by words in the name. After this: segment_find before proposing a new segment, segment_get for one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "nameContains": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "segment_find",
+      "title": "Find an existing segment for an audience",
+      "description": "Looks for segments that already mean this audience: the same rules, or a name with the same words. Call it BEFORE proposing a new segment (M4); reuse what it finds. Give a name, rules, or both. After this: reuse the match in plan_check, or plan a new segment if none fits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Words describing the audience, e.g. \"pro plan\""
+          },
+          "rules": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "{ logicalOperator, rules: [{ field, operator, value }] }"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "segment_get",
+      "title": "Get one segment",
+      "description": "One segment: rules, exclusions and its stored size (people.kind \"stored\", all environments) with people.lastCalculatedAt. After this: segment_estimate to size a variation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "segment_estimate",
+      "title": "Estimate an audience size",
+      "description": "How many people a rule set would match now, without creating anything. Report it as an estimate. Fields and operators: attributes_catalog. After this: segment_find (an equal segment may exist), plan_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "logicalOperator": {
+            "type": "string",
+            "enum": [
+              "AND",
+              "OR"
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "description": "[{ field, operator, value }]"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "attributes_catalog",
+      "title": "Profile fields segments can use",
+      "description": "The profile attributes segment rules can use: key (the rule field), type, operators, known values, and how many people have it. Use only these fields in segment rules. After this: segment_estimate, segment_find.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "campaigns_list",
+      "title": "List campaigns",
+      "description": "Campaigns, newest first: name, status, approval, channels, audience, languages, schedule. Filter by status (active, paused, ended, draft, test). After this: campaign_get.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "ended",
+              "draft",
+              "test"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "campaign_get",
+      "title": "Get one campaign",
+      "description": "One campaign in full: content per language, audience, schedule (Hijri-aware), frequency and status. After this: report it; changes are made in the dashboard.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "journeys_list",
+      "title": "List journeys",
+      "description": "Journeys, most recently changed first: name, status, number of steps, people entered/active/completed. After this: journey_get.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "journey_get",
+      "title": "Get one journey",
+      "description": "One journey's steps (trigger, waits, messages, yes/no branches) and how many people are in it. After this: report it; journeys are edited in the dashboard.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "strings_overview",
+      "title": "Languages and translation coverage",
+      "description": "The workspace's languages, which is the source, and the share of strings translated in each. Read the source language before writing content: values go in the source language, others in i18n. After this: strings_search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "strings_search",
+      "title": "Search app strings",
+      "description": "App UI strings by words or key, with their translations and status per language. Use status \"missing\" with a locale to list untranslated strings. After this: plan_check with the strings you propose.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "review",
+              "missing"
+            ],
+            "description": "Needs locale"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "analytics_summary",
+      "title": "Engagement summary",
+      "description": "Impressions, clicks, conversions and CTR for the last N days, overall and per campaign and segment. When analytics is unavailable it says so (available: false); never report zeros or invent numbers then. After this: report with the period and asOf.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Default 7"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "goals_list",
+      "title": "List goals",
+      "description": "The workspace's goals (what counts as a conversion): name in each language, trigger (an app event with conditions, a tap on a block, or a link), active or paused, and completions and people over the last 30 days. When analytics cannot answer, last30Days is left out; never report zeros then. After this: app_events_list to see which events a new goal can use, plan_check with planned goals.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "app_events_list",
+      "title": "List the app's events",
+      "description": "The event names the app sent in the last N days (1..90, default 30), busiest first, with counts. builtIn marks the SDK's own events; usableForGoal marks names a goal or a journey trigger can use. Use only these names in a planned goal. After this: plan_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Days to look back (default 30)"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "surveys_list",
+      "title": "List in-app surveys",
+      "description": "In-app surveys (Beta): name, kind (NPS, CSAT, choice), question, audience segments, screen, status, and for each one how many people answered or dismissed it and its score (NPS -100..100, CSAT 1..5). After this: survey_results for one survey.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "env": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "description": "\"test\" for Test mode; live by default"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "survey_results",
+      "title": "Get a survey's results",
+      "description": "One survey's results: answered and dismissed counts, score, NPS split or satisfied share, the answer distribution and the latest written comments (text, score, choices, time, language; never who wrote them). After this: segments_list to target a follow-up, plan_check to propose one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "surveyId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "surveyId from surveys_list"
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "description": "\"test\" for Test mode; live by default"
+          }
+        },
+        "required": [
+          "surveyId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "messages_list",
+      "title": "List sent messages",
+      "description": "Messages sent from Messaging (push, in-app, SMS, WhatsApp, email), newest first: channel, title, text, audience, state (scheduled, sending, sent, partial, failed, cancelled), promotional or service, and sent / skipped / failed / deferred totals. After this: message_get for one message's progress by channel, delivery_problems for why some did not arrive.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "message_get",
+      "title": "Get one sent message",
+      "description": "One message from Messaging with its delivery progress by channel: sent, skipped (with the reasons, e.g. no consent), failed, deferred and retries. A message's id is also its campaign id. After this: delivery_problems for provider receipts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "id from messages_list"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "delivery_problems",
+      "title": "Why messages did not arrive",
+      "description": "Provider delivery receipts for one campaign or message: how many were not delivered, by channel and reason (e.g. unreachable number, blocked, expired). Only SMS and WhatsApp sent through Twilio report receipts today, so an empty answer for other channels is expected. After this: campaign_delivery for the overall counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "A campaign id, or a message id from messages_list"
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "description": "\"test\" for Test mode; live by default"
+          }
+        },
+        "required": [
+          "campaignId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "campaign_delivery",
+      "title": "Delivery counts for a campaign",
+      "description": "How a push, SMS, WhatsApp or email campaign's dispatch went: message counts by status (queued, sent, delivered, failed...) and the total. Banner and in-app campaigns are delivered through the SDK and have no dispatch; use analytics_summary for them. After this: delivery_problems for the reasons.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Campaign id from campaigns_list"
+          }
+        },
+        "required": [
+          "campaignId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "predictive_scores_status",
+      "title": "Churn and propensity scores status",
+      "description": "Predictive scores (Beta): whether daily churn and propensity scoring is on for the workspace, when it last ran, how many profiles it scored and which score fields segments can use. Turning it on or running it is an admin action in the dashboard. After this: attributes_catalog for the score fields, segment_estimate to size a high-risk audience.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "whatsapp_bot_get",
+      "title": "Get the WhatsApp bot",
+      "description": "Two-way WhatsApp (Beta): whether the bot is on, its keyword rules (keywords, exact or contains, reply, buttons, reply or hand off to the team), the fallback and hand-off replies, and whether a WhatsApp number is connected. Conversations are never shared with AI apps. After this: docs_search \"WhatsApp bot\" to suggest better rules.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "live_activities_list",
+      "title": "List Live Activities",
+      "description": "Live Activities and widgets: running or ended activities (template, title, current status and message, progress, how many devices, started from the portal, a journey or the API, its history of sends), how many iOS and Android devices can show them, whether Apple and Google push are set up, and the templates. After this: journeys_list for the journeys that start them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "ended"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "ads_overview",
+      "title": "ContentFlow Ads overview",
+      "description": "ContentFlow Ads (Beta) for a publisher workspace: whether selling ad space is on and its settings, which block instances are offered as placements, and earnings statements for a period. Needs an admin or a role that may see Ads; a workspace without Ads access answers with an error. After this: block_type_get for a placement's block.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Earnings from, YYYY-MM-DD"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Earnings to, YYYY-MM-DD"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "approvals_list",
+      "title": "List approval requests",
+      "description": "The approval queue: what is waiting for a second person (campaigns, block publishes, segments, images...), who asked and when, and its decision. Approvers see the whole queue; others see only what they asked for. Agents can never approve. After this: plan_status for a request an agent plan made.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled",
+              "failed"
+            ],
+            "description": "pending by default"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,40}$",
+            "description": "e.g. campaign_launch, block_publish, segment_create"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "links_list",
+      "title": "List tracked links",
+      "description": "Tracked short links and QR codes (Beta): name, where they lead, the short address, on or off, made by hand or carried by a campaign's messages (with its channel and campaign id), and taps, QR scans, identified people and messages sent, plus workspace totals. After this: link_get for one link's activity by day, campaign_get for the campaign a link came from.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "only the links one campaign's messages carried"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "link_get",
+      "title": "Get one tracked link",
+      "description": "One tracked link: where it leads, taps and QR scans by day for the period, people, and where taps came from (device, country) as counts. After this: campaign_get when a campaign carried it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "id from links_list"
+          },
+          "days": {
+            "type": "number",
+            "enum": [
+              7,
+              30,
+              90
+            ],
+            "description": "30 by default"
+          }
+        },
+        "required": [
+          "linkId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "reports_list",
+      "title": "List reports",
+      "description": "Saved and scheduled reports: name, type, status, schedule, period and when each last ran. After this: analytics_summary or analytics_query for the numbers themselves.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,20}$"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,40}$"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "user_tests_list",
+      "title": "List user tests",
+      "description": "User tests (Beta): name, goal, status, the tasks people are asked to do, and how many people took part and finished. After this: user_test_get for one test's results.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "user_test_get",
+      "title": "Get a user test",
+      "description": "One user test with its results: each task's success rate and time, where people got stuck, and their written answers (never who wrote them).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "testId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "testId from user_tests_list"
+          }
+        },
+        "required": [
+          "testId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "replay_summary",
+      "title": "Session replay summary",
+      "description": "Session replay (Beta), as counts only: sessions and recorded sessions, average length, and how many had rage taps, dead taps or errors over the period. Never a person or a single session. After this: analytics_query for the screens involved.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "7 by default"
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "description": "\"test\" for Test mode; live by default"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "connections_status",
+      "title": "Connection status",
+      "description": "Marketplace connections (warehouses and tools) and their sync flows: each connection's name, kind and last test (ok or the error), and each flow's type, schedule, on or off, target segment, last run (status, rows, error) and next run. Never settings or secrets. After this: segment_get for a flow's segment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "support_requests",
+      "title": "List support requests",
+      "description": "Requests this workspace sent to ContentFlow support: number, subject, type, open or resolved, who raised it, when, and whether the support team replied last (a reply waiting to be read).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "company_voice_get",
+      "title": "Get the company voice",
+      "description": "The workspace's writing voice (Beta), learned from its app text and sent campaigns, in English and Arabic: its name and summary, traits (is / is not), language habits, words to use and avoid, terms kept as they are, and the glossary of preferred terms (what to call a thing in each language and what not to). Read it before writing campaign or app text so new words sound like the company. After this: strings_search for how a word is used in the app today.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "sensors_list",
+      "title": "List sensors",
+      "description": "Sensors: app text keys whose taps and views are measured, with their folder, tags and whether measuring is on, plus how many the plan allows and how many are on. After this: analytics_query for a sensor's results, app_events_list for the app events.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "part of a key or its text"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "only sensors that are on (true) or off (false)"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "content_search",
+      "title": "Search the content library",
+      "description": "Images and files uploaded to the workspace's content library: name, type, size, dimensions, tags, its address and when it was added. Filter by words in the name or tags. After this: use an image's address in a block field through plan_check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Words in the name or tags"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "plan_status",
+      "title": "What an applied plan created, and where each object is now",
+      "description": "Reads the record of an applied plan and reports each object's current state: draft, test, in review, live, changed since creation, deleted; segments waiting for approval. Read only. Before this: plan_apply. After this: block_publish_test, block_submit_for_review or undo_plan.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-f0-9]{24}$",
+            "description": "The planId plan_apply returned, e.g. \"plan_0123456789abcdef01234567\""
+          }
+        },
+        "required": [
+          "planId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "plan_apply",
+      "title": "Create a checked plan as drafts",
+      "description": "Creates what a clean plan_check described, as drafts, in order: segments (each becomes a request a person approves; instances and campaigns target it by name meanwhile), new block types, card instances, wrapper instances, goals (paused), campaigns (drafts), journeys (drafts), surveys (drafts) and the plan's strings (one import a different person approves). Nothing goes live, nothing is sent and no journey starts.\nNeeds the exact plan and the hash plan_check returned for it (the plan the user saw), and confirmCount when the plan creates more than 25 objects. Re-applying the same plan creates nothing new: objects are matched by externalId, key or name.\nIf something fails it stops and reports what it created; nothing is rolled back. Limits per token: 10 applies an hour, 60 writes a minute.\nBefore this: plan_check with no errors, and show the user its summary and warnings. After this: tell the user what was created; block_publish_test to see it on a test build; block_submit_for_review when they are happy; plan_status; undo_plan to remove the drafts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "object",
+            "properties": {
+              "goal": {
+                "type": "string",
+                "description": "The user's request in their words"
+              },
+              "blockTypes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "Immutable key, ^[a-z0-9_]+$. Names the UI shape, never one piece of content."
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "screen": {
+                      "type": "string",
+                      "description": "Where the app renders it, e.g. \"Home\""
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "tag": {
+                            "type": "string",
+                            "description": "Starts with '#', e.g. '#title'. Values are addressed by tag."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "text | textarea | image | number | select | toggle | url | collection"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "default": {},
+                          "options": {
+                            "type": "array",
+                            "items": {}
+                          },
+                          "maxLength": {
+                            "type": "number"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "allowedBlockKeys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "collection only: the block type keys its items may be"
+                          },
+                          "minItems": {
+                            "type": "number"
+                          },
+                          "maxItems": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "tag",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "interruptive": {
+                      "type": "boolean",
+                      "description": "Renders as a popup / modal"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Why an existing type cannot be reused. Required when a plan adds more than 2 types."
+                    },
+                    "renderer": {
+                      "type": "string",
+                      "description": "The app code that renders this type (file or component). A type no code renders never reaches a screen."
+                    },
+                    "renders": {
+                      "type": "string",
+                      "enum": [
+                        "first",
+                        "all"
+                      ],
+                      "description": "How the app reads this type: 'first' (getBlock(key), one slot) or 'all' (getBlocks(key), every eligible instance as a list)"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id other objects use to point at this segment"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Describes the people (\"Pro plan, 30+ days\"), never the content"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "rules": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "As the segments API takes them: { \"logicalOperator\": \"AND\" | \"OR\", \"rules\": [{ \"field\": \"customAttributes.plan\", \"operator\": \"equals\", \"value\": \"pro\" }] }. Fields and operators come from attributes_catalog."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "rules"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "instances": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id; collections list items by ref"
+                    },
+                    "blockKey": {
+                      "type": "string",
+                      "description": "The block type this is an instance of (planned or existing)"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "externalId": {
+                      "type": "string",
+                      "description": "Stable id that makes re-applying the plan update instead of duplicate. Filled in when missing."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Always draft. Going live is a human approval."
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Segment refs (planned) or names/ids (existing). Empty or absent = all users."
+                    },
+                    "values": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Source-language values keyed by tag"
+                    },
+                    "i18n": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      },
+                      "description": "Other languages on the SAME instance: { \"en\": { \"#title\": \"…\" } }"
+                    },
+                    "ab": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "A/B variants on this instance"
+                    },
+                    "schedule": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string"
+                        },
+                        "end": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Window in the WORKSPACE time zone: \"2026-10-10\" (whole days) or \"2026-10-10T09:00\" (wall clock). An ISO instant with an offset (\"…Z\", \"…+03:00\") is used as is."
+                    },
+                    "frequency": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Display rule (once per user, every N days, caps). Never a block field."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "blockKey",
+                    "title",
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "strings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "An app string key (strings_search)"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "description": "The language this value is for, e.g. \"ar\". Absent: the source text."
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "goals": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "ar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What the goal is called in each language"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "event",
+                        "tap",
+                        "link"
+                      ],
+                      "description": "'event': the app sends a named event (app_events_list); 'tap': a tap on a block instance; 'link': opening a URL"
+                    },
+                    "event": {
+                      "type": "string",
+                      "description": "kind 'event': the event name, exactly as app_events_list shows it"
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "prop": {
+                            "type": "string",
+                            "description": "An event property name"
+                          },
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "is",
+                              "is_not",
+                              "contains",
+                              "gte",
+                              "lte"
+                            ]
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "prop",
+                          "op",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "kind 'event': at most 5 property conditions, all must hold"
+                    },
+                    "instanceId": {
+                      "type": "string",
+                      "description": "kind 'tap': the block instance id (block_type_get)"
+                    },
+                    "url": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "contains",
+                            "is",
+                            "starts_with"
+                          ]
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ],
+                      "additionalProperties": false,
+                      "description": "kind 'link': which URLs count"
+                    },
+                    "count": {
+                      "type": "string",
+                      "enum": [
+                        "every",
+                        "once_per_day"
+                      ],
+                      "description": "'every' completion (default) or at most once per person per day"
+                    },
+                    "inConversions": {
+                      "type": "boolean",
+                      "description": "Counted in the Conversions numbers (default true)"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Created paused; a person turns each one on in Analytics → Goals"
+              },
+              "campaigns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Internal name, e.g. \"Ramadan cashback, Pro customers\""
+                    },
+                    "channel": {
+                      "type": "string",
+                      "enum": [
+                        "push",
+                        "inapp",
+                        "banner",
+                        "email",
+                        "sms",
+                        "whatsapp"
+                      ],
+                      "description": "One channel per campaign. 'push', 'sms', 'whatsapp' and 'email' send a message once a person approves and activates it; 'inapp' and 'banner' show in the app"
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Segment refs (planned) or names/ids (existing). Empty or absent = all users."
+                    },
+                    "exclude": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Segments whose members never get it, even when they are in `segments`: refs (planned) or names/ids (existing)."
+                    },
+                    "content": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "Headline (SMS and WhatsApp have none; leave it empty there)"
+                          },
+                          "body": {
+                            "type": "string",
+                            "description": "The message text"
+                          },
+                          "cta": {
+                            "type": "string",
+                            "description": "Button text"
+                          },
+                          "url": {
+                            "type": "string",
+                            "description": "Where the button or tap goes (https:// or an app link)"
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "description": "https:// image (push, in-app, banner, email)"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "body"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Copy per language: { \"en\": { … }, \"ar\": { … } }. Every workspace language should have one."
+                    },
+                    "schedule": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string"
+                        },
+                        "end": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Window in the WORKSPACE time zone, as for instances. Absent: from today for 30 days."
+                    },
+                    "promotional": {
+                      "type": "boolean",
+                      "description": "Marketing message: needs the person's marketing consent for the channel. Absent = a service message."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "channel",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Created as drafts; campaign_submit_for_review sends one for approval"
+              },
+              "journeys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "trigger": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "segment_entry",
+                            "inactivity",
+                            "event",
+                            "manual"
+                          ],
+                          "description": "'segment_entry': someone joins a segment; 'inactivity': N days without opening the app; 'event': the app sends an event; 'manual': a person enrolls people"
+                        },
+                        "segment": {
+                          "type": "string",
+                          "description": "segment_entry: segment ref or name"
+                        },
+                        "days": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365,
+                          "description": "inactivity: days"
+                        },
+                        "event": {
+                          "type": "string",
+                          "description": "event: SIGN_UP, SIGN_IN or an app event name from app_events_list"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "wait": {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 365
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "minutes",
+                                  "hours",
+                                  "days"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "unit"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "send": {
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "push",
+                                  "inapp",
+                                  "sms",
+                                  "whatsapp"
+                                ],
+                                "description": "'push', 'sms', 'whatsapp', or 'inapp' (a message in the app's inbox). Journeys have no email or banner step."
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "Headline (none for SMS and WhatsApp)"
+                              },
+                              "body": {
+                                "type": "string",
+                                "description": "The message text, in the workspace source language"
+                              },
+                              "i18n": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "body": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "body"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "The same message in the workspace's other languages: { \"ar\": { \"title\": \"…\", \"body\": \"…\" } }"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "branch": {
+                            "type": "object",
+                            "properties": {
+                              "segment": {
+                                "type": "string",
+                                "description": "Segment ref (planned) or name/id (existing): \"is this person in it?\""
+                              },
+                              "yes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "wait": {
+                                      "$ref": "#/properties/plan/properties/journeys/items/properties/steps/items/properties/wait"
+                                    },
+                                    "send": {
+                                      "$ref": "#/properties/plan/properties/journeys/items/properties/steps/items/properties/send"
+                                    }
+                                  },
+                                  "additionalProperties": false,
+                                  "description": "Exactly one of wait or send"
+                                }
+                              },
+                              "no": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/plan/properties/journeys/items/properties/steps/items/properties/branch/properties/yes/items"
+                                }
+                              }
+                            },
+                            "required": [
+                              "segment",
+                              "yes",
+                              "no"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Exactly one of wait, send or branch (a branch holds waits and sends)"
+                      },
+                      "description": "At most 12 steps in all, branches included"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "trigger",
+                    "steps"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Created as drafts; a person reviews and starts each one in the dashboard"
+              },
+              "surveys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "description": "Plan-local id"
+                    },
+                    "name": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "ar": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What the team calls it, e.g. { \"en\": \"App NPS, Q4\" }"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "nps",
+                        "csat",
+                        "choice"
+                      ],
+                      "description": "'nps': 0-10 likelihood to recommend; 'csat': 1-5 satisfaction; 'choice': pick from 2 to 8 options"
+                    },
+                    "question": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/en"
+                        },
+                        "ar": {
+                          "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/ar"
+                        }
+                      },
+                      "required": [
+                        "en"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The one question people see, in each language"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "object",
+                            "properties": {
+                              "en": {
+                                "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/en"
+                              },
+                              "ar": {
+                                "$ref": "#/properties/plan/properties/surveys/items/properties/name/properties/ar"
+                              }
+                            },
+                            "required": [
+                              "en"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "'choice' only: 2 to 8 options"
+                    },
+                    "multi": {
+                      "type": "boolean",
+                      "description": "'choice' only: people may pick more than one"
+                    },
+                    "commentPrompt": {
+                      "$ref": "#/properties/plan/properties/surveys/items/properties/options/items/properties/label",
+                      "description": "Asks for a written comment after the answer"
+                    },
+                    "thanks": {
+                      "$ref": "#/properties/plan/properties/surveys/items/properties/options/items/properties/label",
+                      "description": "Shown after answering"
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "EXISTING segment names or ids (segments_list). Empty or absent = everyone."
+                    },
+                    "screen": {
+                      "type": "string",
+                      "description": "The app screen it shows on, e.g. \"Home\". Absent = any screen."
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "kind",
+                    "question"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "In-app surveys, created as drafts; a person turns each one on in Surveys"
+              }
+            },
+            "required": [
+              "goal"
+            ],
+            "additionalProperties": false
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "The hash plan_check returned for this plan"
+          },
+          "confirmCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Required above 25 new objects: the count the user confirmed"
+          }
+        },
+        "required": [
+          "plan",
+          "hash"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "block_publish_test",
+      "title": "Publish a draft instance to test",
+      "description": "Moves one draft instance the plan created to test: only devices on the workspace's test key (<ws>_test) receive it, real users never do, and no approval is needed. Before this: plan_apply. After this: the user checks it on a test build (sdk_key_check with the test key); then block_submit_for_review.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-f0-9]{24}$",
+            "description": "The planId plan_apply returned, e.g. \"plan_0123456789abcdef01234567\""
+          },
+          "instance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The instance's ref in the plan (or its id), as plan_status lists it"
+          }
+        },
+        "required": [
+          "planId",
+          "instance"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "block_submit_for_review",
+      "title": "Submit an instance for approval to go live",
+      "description": "Submits one draft or test instance the plan created for block_publish approval. It does not go live: a person with approval rights approves it in the dashboard (Approvals), even when the token's own user could approve. Before this: plan_apply, ideally block_publish_test and the user's OK. After this: tell the user it waits in Approvals; plan_status shows when it is decided.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-f0-9]{24}$",
+            "description": "The planId plan_apply returned, e.g. \"plan_0123456789abcdef01234567\""
+          },
+          "instance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The instance's ref in the plan (or its id), as plan_status lists it"
+          }
+        },
+        "required": [
+          "planId",
+          "instance"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "campaign_submit_for_review",
+      "title": "Submit a draft campaign for approval",
+      "description": "Submits one draft campaign the plan created for review. Nothing is sent: a different person approves it in the dashboard, and a person activates it (a push, SMS, WhatsApp or email campaign is sent on activation). Before this: plan_apply and the user's OK on the copy and audience. After this: tell the user it waits for approval; plan_status shows where it is.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-f0-9]{24}$",
+            "description": "The planId plan_apply returned, e.g. \"plan_0123456789abcdef01234567\""
+          },
+          "campaign": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The campaign's ref in the plan, or its id (plan_status)"
+          }
+        },
+        "required": [
+          "planId",
+          "campaign"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "undo_plan",
+      "title": "Remove what a plan created, while it is untouched",
+      "description": "Deletes the plan's instances that are still drafts nobody changed since (same version, every audit entry from this plan), its campaigns and journeys still unchanged drafts, its goals still paused and unchanged, archives block types it created that have no instances, and withdraws its segment requests and strings import still pending. Everything else is kept, with the reason: published to test, submitted for review, started, changed by someone, approved segments or strings. Before this: plan_status, and the user's OK. After this: report what was removed and what was kept, and why.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-f0-9]{24}$",
+            "description": "The planId plan_apply returned, e.g. \"plan_0123456789abcdef01234567\""
+          }
+        },
+        "required": [
+          "planId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "analytics_query",
+      "title": "Answer a results question",
+      "description": "One tool for any \"how did it do?\" question. subject picks what is measured: overview (the whole workspace: engagement, people, visitors), campaign (with id: one campaign's impressions, clicks, conversions, delivery and not-delivered reasons; without: every campaign for the period), journey (people entered, completed, active; with id also each step's in-app results), content (block instances: impressions, taps, CTA clicks, dismissals, conversions; id = instanceId), goal (completions and people per goal), survey (answers, score, distribution, latest comments), ads (publisher earnings), delivery (messages sent, delivered, opened, failed per channel; with id one campaign's funnel), audience_growth (new people per day). from/to are dates (default the last 30 days). splitBy: overview day|channel|segment, campaign channel|variant (with id) or segment (without), content variant (with id), ads day, delivery channel, audience_growth day. Other splits are not offered by ContentFlow and are named in notes, never invented. Answer: subject, range actually covered, totals, breakdown, notes (plain-words caveats to pass on), source routes and asOf. Report numbers with the range and notes; never fill a missing number with zero. After this: one next step, e.g. plan_check for a follow-up journey.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "campaign",
+              "journey",
+              "content",
+              "goal",
+              "survey",
+              "ads",
+              "delivery",
+              "audience_growth"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "campaign, journey, goal or survey id; for content the block instanceId; for delivery a campaign or message id"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$",
+            "description": "First day, YYYY-MM-DD (default 30 days ago)"
+          },
+          "to": {
+            "$ref": "#/properties/from",
+            "description": "Last day, YYYY-MM-DD (default today)"
+          },
+          "splitBy": {
+            "type": "string",
+            "enum": [
+              "channel",
+              "language",
+              "segment",
+              "day",
+              "variant"
+            ]
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "description": "\"test\" for Test mode; live by default"
+          }
+        },
+        "required": [
+          "subject"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "pages_list",
+      "title": "List hosted pages and forms",
+      "description": "Hosted pages and forms (Beta, Marketing > Pages): each page's name, link, status (draft or published), languages, whether it has a form, views and how many forms were submitted, and when the last one came in. Never the answers people gave. After this: page_results for one page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "page_results",
+      "title": "Get a hosted page's results",
+      "description": "One hosted page (Beta): views, forms submitted, submissions per view, and what its form asks (field names, types, required, which customer field each answer fills, the consent tick). Counts and field names only: what people answered, their emails and phone numbers are never shared with AI apps. After this: segments_list to find who signed up through the form, plan_check to propose a follow-up journey.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": "string",
+            "pattern": "^pg_[a-f0-9]{1,48}$",
+            "description": "id from pages_list, e.g. pg_3f9a..."
+          }
+        },
+        "required": [
+          "pageId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "workspace_checkup",
+      "title": "Check what the workspace has set up",
+      "description": "One look at the signed-in workspace: for each product area (app setup, in-app content, campaigns, journeys, audience, analytics, goals, languages, approvals, consent, surveys, in-app messages, Live Activities, WhatsApp bot, predictive scores, delivery receipts, hosted pages, Ads, team and plan) whether it is ready, partly set up, not started, off or could not be checked, with counts and flags, what is missing in plain words and one next step. Also your role. Call it early in a conversation to tailor answers; an area your role or this connection cannot read says unknown. Never returns keys, ids, emails or phone numbers. After this: product_guide for an area that is missing, setup_plan for app setup, suggest_next at the end of an answer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "product_guide",
+      "title": "Product guide",
+      "description": "ContentFlow's product, one page per area in customer words: what it is, when to use it, what it does NOT do, how to set it up, who can do what (roles, plans, Beta), what an AI app can do there, and a good first try. No sign-in needed.\nNo arguments: every area in one line each, with which are Beta. `area`: that area's page. `question` (the user's own words): the 1-3 areas that answer it, with their matching sections; with `area` too, that area's sections that answer it.\nUse it before explaining a feature, planning a setup or saying what ContentFlow covers. Before this: contentflow_start. After this: the tools the page lists under `tools`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "An area id from the list, e.g. \"campaigns\", \"in-app-content\", \"consent-privacy\""
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The user's question in their own words, e.g. \"send a push to people who didn't buy\". Pages are in English: for a question in another language, add its key words in English."
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "setup_plan",
+      "title": "Plan setting up ContentFlow in an app",
+      "description": "Builds an ordered setup plan for the customer's app from what you found in it: install the SDK, the app key, start, identify after sign-in, consent, a ContentFlow slot for each hard-coded promo, push with their library, languages, a test-build check and going live. Each step has why, how (with the exact code for their platform, using the real SDK calls), file (where in their app), who (developer, admin or marketer) and a docs link. Also returns notCovered (what ContentFlow does not do for this app), featuresToTry (product areas that fit their goals) and askNext (one question when a key fact is missing). Before this: look at the app yourself (package manifests, the sign-in code, screens, push libraries, banners written into the code) or ask the person; workspace_checkup if available. Present the steps in plain words, say who does each one, and offer to make step 1. Do not write SDK calls from memory: use the code in the plan. After this: make step 1 if asked, then sdk_key_check and block_publish_test to check the app. Signed in, it fills in the workspace's keys and checks its languages and block types; never put a write, read or secret key in an app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "react-native",
+              "expo",
+              "flutter",
+              "ios",
+              "android",
+              "web",
+              "react",
+              "nextjs",
+              "other"
+            ],
+            "description": "What the app is built with. \"expo\" for Expo (managed or with dev builds), \"react-native\" for bare React Native, \"ios\" for Swift/SwiftUI, \"android\" for Kotlin, \"other\" for anything else (the plan then uses the REST API)."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 20,
+            "description": "Languages the app shows, e.g. [\"ar\",\"en\"] or [\"Arabic\",\"English\"]"
+          },
+          "hasLogin": {
+            "type": "boolean",
+            "description": "Does the app have sign-in? Leave out if you could not tell."
+          },
+          "loginFile": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The file that runs right after a successful sign-in, e.g. src/auth/AuthProvider.tsx"
+          },
+          "pushLibrary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "\"firebase\", \"apns\", \"expo-notifications\", \"onesignal\", \"none\", or the library name you found"
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 30,
+            "description": "Main screens, e.g. [\"Home\",\"Offers\",\"Profile\"]"
+          },
+          "hardcodedPromos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "$ref": "#/properties/loginFile"
+                },
+                "description": {
+                  "$ref": "#/properties/loginFile"
+                }
+              },
+              "required": [
+                "file",
+                "description"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20,
+            "description": "Banners, offers or announcements written into the code: the file and what it shows"
+          },
+          "analyticsLibrary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Analytics the app already uses, e.g. \"firebase-analytics\", \"mixpanel\""
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/properties/loginFile"
+            },
+            "maxItems": 10,
+            "description": "What the team wants, in their words, e.g. \"remind people about expiring points\""
+          },
+          "industry": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "e.g. retail, media, real estate, edtech, fintech, banking, government"
+          }
+        },
+        "required": [
+          "platform"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "suggest_next",
+      "title": "Suggest one next step",
+      "description": "Returns 0-2 candidate ideas { id, idea, why, area, firstStep, tool } that fit the person's goal and a gap in their workspace (campaigns without a goal, push with no follow-up journey, missing translations, fixed app content, no survey, WhatsApp without a bot, no app connected).\nUse only at the end of a finished answer, never mid-task. Offer at most one, as a question. Never offer an idea the person declined: pass every declined idea id (or their words) in `declined`.\nPass workspace_checkup's data as `checkup` (or the facts you know, e.g. { campaignsSent: 4, goals: 0 }); signed in, the tool can run the checkup itself.\nBefore this: workspace_checkup, and finish answering the question. After this: offer one idea, or none; if they accept, the idea's tool.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What the person is trying to do, in their words"
+          },
+          "recentTopic": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "What the answer you just gave was about, e.g. \"campaign results\""
+          },
+          "declined": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 50,
+            "description": "Idea ids (or the person's words) they said no to in this conversation"
+          },
+          "checkup": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "workspace_checkup's data, or known facts: appConnected, campaignsSent, goals, pushSent, journeys, languages, missingTranslations, hardCodedContent, surveys, whatsappConfigured, whatsappBot"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ]
+}
