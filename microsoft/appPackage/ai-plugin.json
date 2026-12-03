@@ -1,0 +1,325 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "ContentFlow",
+  "namespace": "contentflow",
+  "description_for_human": "Your ContentFlow workspace: setup, campaign and content drafts, results.",
+  "description_for_model": "Tools for the ContentFlow in-app engagement platform. Call contentflow_start first.",
+  "logo_url": "https://raw.githubusercontent.com/ContentflowSystem/contentflow-ai/main/assets/logo.png",
+  "privacy_policy_url": "https://contentflow.click/privacy.html",
+  "legal_info_url": "https://contentflow.click/terms.html",
+  "functions": [
+    {
+      "name": "contentflow_start",
+      "description": "Call this first. Returns what you can help this person with (by goal, with the tools for each), who is signed in and their role, whether this connection can create drafts, the rules of the road and what to read. Before this: nothing. After this: workspace_checkup when signed in, product_guide to explain a feature, setup_plan to connect an app; read contentflow://guide/modelling before plan_check."
+    },
+    {
+      "name": "concept_explain",
+      "description": "Explains one ContentFlow concept exactly as the platform defines it. Use before relying on a concept. Topics: block-type, instance, collection, segment, campaign, journey, string, languages, test-vs-live, approval, keys, consent. After this: docs_search for depth, plan_check to apply it."
+    },
+    {
+      "name": "docs_search",
+      "description": "Searches https://dev.contentflow.click (every guide, SDK page and the REST reference) and returns matching passages with links. Quote what it returns and link it; do not answer from memory. After this: sdk_snippet for platform code, concept_explain for concepts."
+    },
+    {
+      "name": "plan_check",
+      "description": "Checks a whole job (block types, segments, instances, strings, goals, campaigns, journeys) against ContentFlow's modelling rules (contentflow://guide/modelling, M0–M16) before anything is created, and returns findings with fixes, a summary to show the user, and the plan normalized (externalIds filled, every instance a draft).\nDescribe the WHOLE job in one plan: every type, segment and instance, cross-referenced by ref. Field values are keyed by tag; a collection value is the ordered list of item refs.\nContent you do not have yet (images, links, copy the user has not given): leave the tag out of values. Never put a placeholder. Missing required values are listed in summary.missingContent for the user to supply.\nWhat already exists is read from the workspace automatically when this connection is signed in; otherwise pass `workspace` (types, segments, instances), or duplicates of existing objects cannot be caught.\nReturns the plan's hash: plan_apply needs it, so what is created is exactly"
+    },
+    {
+      "name": "card_type_validate",
+      "description": "Validates one block type (definition) the way the server will, plus the modelling rules that apply to types (reuse, audience fields, renderer). Returns the exact POST /cards/register request for the developer to run from a server or CI with the write key. It never sends it; card_type_register does, when the connection has the write key. Before this: plan_check for the whole job. After this: a developer registers it (or card_type_register); sdk_key_check after the first instance is published to Test."
+    },
+    {
+      "name": "sdk_key_check",
+      "description": "Calls GET /sdk/v1/sync with a publishable key (read-only, no device is created) and reports what an anonymous device receives right now: block keys and instance counts, the workspace feature switches. Use it to verify an integration. Takes only publishable keys (<ws>_test, <ws>_app, <ws>_cfpk…); refuses secret, write and read keys. Before this: publish an instance to Test in the dashboard. After this: sdk_snippet, or docs_search \"when it doesn't work\"."
+    },
+    {
+      "name": "sdk_snippet",
+      "description": "Returns the install step and the \"show your first block\" code for one platform, verbatim from https://dev.contentflow.click/get-started.html. Use it instead of writing integration code from memory. Platforms: JavaScript, React, React Native, Swift, Kotlin, Flutter, REST. After this: sdk_key_check."
+    },
+    {
+      "name": "block_types_list",
+      "description": "Every block type in the workspace: key, name, screen, fields (tag, type) and how many instances each has by status. Call this before planning content so you reuse a type instead of creating one (M1). After this: block_type_get for one type's instances, plan_check."
+    },
+    {
+      "name": "block_type_get",
+      "description": "One block type: its fields and every instance (title, status, audience, schedule, translations, A/B test). Values are in the workspace source language (strings_overview); translatedTo lists the other languages filled in. After this: block_instance_get for an instance's values."
+    },
+    {
+      "name": "block_instance_get",
+      "description": "One block instance in full: values by tag, other languages (i18n), A/B test, frequency rule, audience, schedule and its counters. After this: plan_check to propose a change."
+    },
+    {
+      "name": "segments_list",
+      "description": "The workspace's segments: name, rules and how many people are in each. people.kind \"live\" = recounted when this call was answered (its asOf), for this environment. Filter by words in the name. After this: segment_find before proposing a new segment, segment_get for one."
+    },
+    {
+      "name": "segment_find",
+      "description": "Looks for segments that already mean this audience: the same rules, or a name with the same words. Call it BEFORE proposing a new segment (M4); reuse what it finds. Give a name, rules, or both. After this: reuse the match in plan_check, or plan a new segment if none fits."
+    },
+    {
+      "name": "segment_get",
+      "description": "One segment: rules, exclusions and its stored size (people.kind \"stored\", all environments) with people.lastCalculatedAt. After this: segment_estimate to size a variation."
+    },
+    {
+      "name": "segment_estimate",
+      "description": "How many people a rule set would match now, without creating anything. Report it as an estimate. Fields and operators: attributes_catalog. After this: segment_find (an equal segment may exist), plan_check."
+    },
+    {
+      "name": "attributes_catalog",
+      "description": "The profile attributes segment rules can use: key (the rule field), type, operators, known values, and how many people have it. Use only these fields in segment rules. After this: segment_estimate, segment_find."
+    },
+    {
+      "name": "campaigns_list",
+      "description": "Campaigns, newest first: name, status, approval, channels, audience, languages, schedule. Filter by status (active, paused, ended, draft, test). After this: campaign_get."
+    },
+    {
+      "name": "campaign_get",
+      "description": "One campaign in full: content per language, audience, schedule (Hijri-aware), frequency and status. After this: report it; changes are made in the dashboard."
+    },
+    {
+      "name": "journeys_list",
+      "description": "Journeys, most recently changed first: name, status, number of steps, people entered/active/completed. After this: journey_get."
+    },
+    {
+      "name": "journey_get",
+      "description": "One journey's steps (trigger, waits, messages, yes/no branches) and how many people are in it. After this: report it; journeys are edited in the dashboard."
+    },
+    {
+      "name": "strings_overview",
+      "description": "The workspace's languages, which is the source, and the share of strings translated in each. Read the source language before writing content: values go in the source language, others in i18n. After this: strings_search."
+    },
+    {
+      "name": "strings_search",
+      "description": "App UI strings by words or key, with their translations and status per language. Use status \"missing\" with a locale to list untranslated strings. After this: plan_check with the strings you propose."
+    },
+    {
+      "name": "analytics_summary",
+      "description": "Impressions, clicks, conversions and CTR for the last N days, overall and per campaign and segment. When analytics is unavailable it says so (available: false); never report zeros or invent numbers then. After this: report with the period and asOf."
+    },
+    {
+      "name": "goals_list",
+      "description": "The workspace's goals (what counts as a conversion): name in each language, trigger (an app event with conditions, a tap on a block, or a link), active or paused, and completions and people over the last 30 days. When analytics cannot answer, last30Days is left out; never report zeros then. After this: app_events_list to see which events a new goal can use, plan_check with planned goals."
+    },
+    {
+      "name": "app_events_list",
+      "description": "The event names the app sent in the last N days (1..90, default 30), busiest first, with counts. builtIn marks the SDK's own events; usableForGoal marks names a goal or a journey trigger can use. Use only these names in a planned goal. After this: plan_check."
+    },
+    {
+      "name": "surveys_list",
+      "description": "In-app surveys (Beta): name, kind (NPS, CSAT, choice), question, audience segments, screen, status, and for each one how many people answered or dismissed it and its score (NPS -100..100, CSAT 1..5). After this: survey_results for one survey."
+    },
+    {
+      "name": "survey_results",
+      "description": "One survey's results: answered and dismissed counts, score, NPS split or satisfied share, the answer distribution and the latest written comments (text, score, choices, time, language; never who wrote them). After this: segments_list to target a follow-up, plan_check to propose one."
+    },
+    {
+      "name": "messages_list",
+      "description": "Messages sent from Messaging (push, in-app, SMS, WhatsApp, email), newest first: channel, title, text, audience, state (scheduled, sending, sent, partial, failed, cancelled), promotional or service, and sent / skipped / failed / deferred totals. After this: message_get for one message's progress by channel, delivery_problems for why some did not arrive."
+    },
+    {
+      "name": "message_get",
+      "description": "One message from Messaging with its delivery progress by channel: sent, skipped (with the reasons, e.g. no consent), failed, deferred and retries. A message's id is also its campaign id. After this: delivery_problems for provider receipts."
+    },
+    {
+      "name": "delivery_problems",
+      "description": "Provider delivery receipts for one campaign or message: how many were not delivered, by channel and reason (e.g. unreachable number, blocked, expired). Only SMS and WhatsApp sent through Twilio report receipts today, so an empty answer for other channels is expected. After this: campaign_delivery for the overall counts."
+    },
+    {
+      "name": "campaign_delivery",
+      "description": "How a push, SMS, WhatsApp or email campaign's dispatch went: message counts by status (queued, sent, delivered, failed...) and the total. Banner and in-app campaigns are delivered through the SDK and have no dispatch; use analytics_summary for them. After this: delivery_problems for the reasons."
+    },
+    {
+      "name": "predictive_scores_status",
+      "description": "Predictive scores (Beta): whether daily churn and propensity scoring is on for the workspace, when it last ran, how many profiles it scored and which score fields segments can use. Turning it on or running it is an admin action in the dashboard. After this: attributes_catalog for the score fields, segment_estimate to size a high-risk audience."
+    },
+    {
+      "name": "whatsapp_bot_get",
+      "description": "Two-way WhatsApp (Beta): whether the bot is on, its keyword rules (keywords, exact or contains, reply, buttons, reply or hand off to the team), the fallback and hand-off replies, and whether a WhatsApp number is connected. Conversations are never shared with AI apps. After this: docs_search \"WhatsApp bot\" to suggest better rules."
+    },
+    {
+      "name": "live_activities_list",
+      "description": "Live Activities and widgets: running or ended activities (template, title, current status and message, progress, how many devices, started from the portal, a journey or the API, its history of sends), how many iOS and Android devices can show them, whether Apple and Google push are set up, and the templates. After this: journeys_list for the journeys that start them."
+    },
+    {
+      "name": "ads_overview",
+      "description": "ContentFlow Ads (Beta) for a publisher workspace: whether selling ad space is on and its settings, which block instances are offered as placements, and earnings statements for a period. Needs an admin or a role that may see Ads; a workspace without Ads access answers with an error. After this: block_type_get for a placement's block."
+    },
+    {
+      "name": "approvals_list",
+      "description": "The approval queue: what is waiting for a second person (campaigns, block publishes, segments, images...), who asked and when, and its decision. Approvers see the whole queue; others see only what they asked for. Agents can never approve. After this: plan_status for a request an agent plan made."
+    },
+    {
+      "name": "links_list",
+      "description": "Tracked short links and QR codes (Beta): name, where they lead, the short address, on or off, made by hand or carried by a campaign's messages (with its channel and campaign id), and taps, QR scans, identified people and messages sent, plus workspace totals. After this: link_get for one link's activity by day, campaign_get for the campaign a link came from."
+    },
+    {
+      "name": "link_get",
+      "description": "One tracked link: where it leads, taps and QR scans by day for the period, people, and where taps came from (device, country) as counts. After this: campaign_get when a campaign carried it."
+    },
+    {
+      "name": "reports_list",
+      "description": "Saved and scheduled reports: name, type, status, schedule, period and when each last ran. After this: analytics_summary or analytics_query for the numbers themselves."
+    },
+    {
+      "name": "user_tests_list",
+      "description": "User tests (Beta): name, goal, status, the tasks people are asked to do, and how many people took part and finished. After this: user_test_get for one test's results."
+    },
+    {
+      "name": "user_test_get",
+      "description": "One user test with its results: each task's success rate and time, where people got stuck, and their written answers (never who wrote them)."
+    },
+    {
+      "name": "replay_summary",
+      "description": "Session replay (Beta), as counts only: sessions and recorded sessions, average length, and how many had rage taps, dead taps or errors over the period. Never a person or a single session. After this: analytics_query for the screens involved."
+    },
+    {
+      "name": "connections_status",
+      "description": "Marketplace connections (warehouses and tools) and their sync flows: each connection's name, kind and last test (ok or the error), and each flow's type, schedule, on or off, target segment, last run (status, rows, error) and next run. Never settings or secrets. After this: segment_get for a flow's segment."
+    },
+    {
+      "name": "support_requests",
+      "description": "Requests this workspace sent to ContentFlow support: number, subject, type, open or resolved, who raised it, when, and whether the support team replied last (a reply waiting to be read)."
+    },
+    {
+      "name": "company_voice_get",
+      "description": "The workspace's writing voice (Beta), learned from its app text and sent campaigns, in English and Arabic: its name and summary, traits (is / is not), language habits, words to use and avoid, terms kept as they are, and the glossary of preferred terms (what to call a thing in each language and what not to). Read it before writing campaign or app text so new words sound like the company. After this: strings_search for how a word is used in the app today."
+    },
+    {
+      "name": "sensors_list",
+      "description": "Sensors: app text keys whose taps and views are measured, with their folder, tags and whether measuring is on, plus how many the plan allows and how many are on. After this: analytics_query for a sensor's results, app_events_list for the app events."
+    },
+    {
+      "name": "content_search",
+      "description": "Images and files uploaded to the workspace's content library: name, type, size, dimensions, tags, its address and when it was added. Filter by words in the name or tags. After this: use an image's address in a block field through plan_check."
+    },
+    {
+      "name": "plan_status",
+      "description": "Reads the record of an applied plan and reports each object's current state: draft, test, in review, live, changed since creation, deleted; segments waiting for approval. Read only. Before this: plan_apply. After this: block_publish_test, block_submit_for_review or undo_plan."
+    },
+    {
+      "name": "plan_apply",
+      "description": "Creates what a clean plan_check described, as drafts, in order: segments (each becomes a request a person approves; instances and campaigns target it by name meanwhile), new block types, card instances, wrapper instances, goals (paused), campaigns (drafts), journeys (drafts), surveys (drafts) and the plan's strings (one import a different person approves). Nothing goes live, nothing is sent and no journey starts.\nNeeds the exact plan and the hash plan_check returned for it (the plan the user saw), and confirmCount when the plan creates more than 25 objects. Re-applying the same plan creates nothing new: objects are matched by externalId, key or name.\nIf something fails it stops and reports what it created; nothing is rolled back. Limits per token: 10 applies an hour, 60 writes a minute.\nBefore this: plan_check with no errors, and show the user its summary and warnings. After this: tell the user what was created; block_publish_test to see it on a test build; block_submit_for_review when"
+    },
+    {
+      "name": "block_publish_test",
+      "description": "Moves one draft instance the plan created to test: only devices on the workspace's test key (<ws>_test) receive it, real users never do, and no approval is needed. Before this: plan_apply. After this: the user checks it on a test build (sdk_key_check with the test key); then block_submit_for_review."
+    },
+    {
+      "name": "block_submit_for_review",
+      "description": "Submits one draft or test instance the plan created for block_publish approval. It does not go live: a person with approval rights approves it in the dashboard (Approvals), even when the token's own user could approve. Before this: plan_apply, ideally block_publish_test and the user's OK. After this: tell the user it waits in Approvals; plan_status shows when it is decided."
+    },
+    {
+      "name": "campaign_submit_for_review",
+      "description": "Submits one draft campaign the plan created for review. Nothing is sent: a different person approves it in the dashboard, and a person activates it (a push, SMS, WhatsApp or email campaign is sent on activation). Before this: plan_apply and the user's OK on the copy and audience. After this: tell the user it waits for approval; plan_status shows where it is."
+    },
+    {
+      "name": "undo_plan",
+      "description": "Deletes the plan's instances that are still drafts nobody changed since (same version, every audit entry from this plan), its campaigns and journeys still unchanged drafts, its goals still paused and unchanged, archives block types it created that have no instances, and withdraws its segment requests and strings import still pending. Everything else is kept, with the reason: published to test, submitted for review, started, changed by someone, approved segments or strings. Before this: plan_status, and the user's OK. After this: report what was removed and what was kept, and why."
+    },
+    {
+      "name": "analytics_query",
+      "description": "One tool for any \"how did it do?\" question. subject picks what is measured: overview (the whole workspace: engagement, people, visitors), campaign (with id: one campaign's impressions, clicks, conversions, delivery and not-delivered reasons; without: every campaign for the period), journey (people entered, completed, active; with id also each step's in-app results), content (block instances: impressions, taps, CTA clicks, dismissals, conversions; id = instanceId), goal (completions and people per goal), survey (answers, score, distribution, latest comments), ads (publisher earnings), delivery (messages sent, delivered, opened, failed per channel; with id one campaign's funnel), audience_growth (new people per day). from/to are dates (default the last 30 days). splitBy: overview day|channel|segment, campaign channel|variant (with id) or segment (without), content variant (with id), ads day, delivery channel, audience_growth day. Other splits are not offered by ContentFlow and are named "
+    },
+    {
+      "name": "pages_list",
+      "description": "Hosted pages and forms (Beta, Marketing > Pages): each page's name, link, status (draft or published), languages, whether it has a form, views and how many forms were submitted, and when the last one came in. Never the answers people gave. After this: page_results for one page."
+    },
+    {
+      "name": "page_results",
+      "description": "One hosted page (Beta): views, forms submitted, submissions per view, and what its form asks (field names, types, required, which customer field each answer fills, the consent tick). Counts and field names only: what people answered, their emails and phone numbers are never shared with AI apps. After this: segments_list to find who signed up through the form, plan_check to propose a follow-up journey."
+    },
+    {
+      "name": "workspace_checkup",
+      "description": "One look at the signed-in workspace: for each product area (app setup, in-app content, campaigns, journeys, audience, analytics, goals, languages, approvals, consent, surveys, in-app messages, Live Activities, WhatsApp bot, predictive scores, delivery receipts, hosted pages, Ads, team and plan) whether it is ready, partly set up, not started, off or could not be checked, with counts and flags, what is missing in plain words and one next step. Also your role. Call it early in a conversation to tailor answers; an area your role or this connection cannot read says unknown. Never returns keys, ids, emails or phone numbers. After this: product_guide for an area that is missing, setup_plan for app setup, suggest_next at the end of an answer."
+    },
+    {
+      "name": "product_guide",
+      "description": "ContentFlow's product, one page per area in customer words: what it is, when to use it, what it does NOT do, how to set it up, who can do what (roles, plans, Beta), what an AI app can do there, and a good first try. No sign-in needed.\nNo arguments: every area in one line each, with which are Beta. `area`: that area's page. `question` (the user's own words): the 1-3 areas that answer it, with their matching sections; with `area` too, that area's sections that answer it.\nUse it before explaining a feature, planning a setup or saying what ContentFlow covers. Before this: contentflow_start. After this: the tools the page lists under `tools`."
+    },
+    {
+      "name": "setup_plan",
+      "description": "Builds an ordered setup plan for the customer's app from what you found in it: install the SDK, the app key, start, identify after sign-in, consent, a ContentFlow slot for each hard-coded promo, push with their library, languages, a test-build check and going live. Each step has why, how (with the exact code for their platform, using the real SDK calls), file (where in their app), who (developer, admin or marketer) and a docs link. Also returns notCovered (what ContentFlow does not do for this app), featuresToTry (product areas that fit their goals) and askNext (one question when a key fact is missing). Before this: look at the app yourself (package manifests, the sign-in code, screens, push libraries, banners written into the code) or ask the person; workspace_checkup if available. Present the steps in plain words, say who does each one, and offer to make step 1. Do not write SDK calls from memory: use the code in the plan. After this: make step 1 if asked, then sdk_key_check and bloc"
+    },
+    {
+      "name": "suggest_next",
+      "description": "Returns 0-2 candidate ideas { id, idea, why, area, firstStep, tool } that fit the person's goal and a gap in their workspace (campaigns without a goal, push with no follow-up journey, missing translations, fixed app content, no survey, WhatsApp without a bot, no app connected).\nUse only at the end of a finished answer, never mid-task. Offer at most one, as a question. Never offer an idea the person declined: pass every declined idea id (or their words) in `declined`.\nPass workspace_checkup's data as `checkup` (or the facts you know, e.g. { campaignsSent: 4, goals: 0 }); signed in, the tool can run the checkup itself.\nBefore this: workspace_checkup, and finish answering the question. After this: offer one idea, or none; if they accept, the idea's tool."
+    }
+  ],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "${{CONTENTFLOW_OAUTH_REGISTRATION_ID}}"
+      },
+      "spec": {
+        "url": "https://api.contentflow.click/mcp",
+        "mcp_tool_description": {
+          "file": "mcp-tools.json"
+        }
+      },
+      "run_for_functions": [
+        "contentflow_start",
+        "concept_explain",
+        "docs_search",
+        "plan_check",
+        "card_type_validate",
+        "sdk_key_check",
+        "sdk_snippet",
+        "block_types_list",
+        "block_type_get",
+        "block_instance_get",
+        "segments_list",
+        "segment_find",
+        "segment_get",
+        "segment_estimate",
+        "attributes_catalog",
+        "campaigns_list",
+        "campaign_get",
+        "journeys_list",
+        "journey_get",
+        "strings_overview",
+        "strings_search",
+        "analytics_summary",
+        "goals_list",
+        "app_events_list",
+        "surveys_list",
+        "survey_results",
+        "messages_list",
+        "message_get",
+        "delivery_problems",
+        "campaign_delivery",
+        "predictive_scores_status",
+        "whatsapp_bot_get",
+        "live_activities_list",
+        "ads_overview",
+        "approvals_list",
+        "links_list",
+        "link_get",
+        "reports_list",
+        "user_tests_list",
+        "user_test_get",
+        "replay_summary",
+        "connections_status",
+        "support_requests",
+        "company_voice_get",
+        "sensors_list",
+        "content_search",
+        "plan_status",
+        "plan_apply",
+        "block_publish_test",
+        "block_submit_for_review",
+        "campaign_submit_for_review",
+        "undo_plan",
+        "analytics_query",
+        "pages_list",
+        "page_results",
+        "workspace_checkup",
+        "product_guide",
+        "setup_plan",
+        "suggest_next"
+      ]
+    }
+  ]
+}

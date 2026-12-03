@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "contentflow": {
+      "type": "http",
+      "url": "https://api.contentflow.click/mcp"
+    }
+  }
+}
