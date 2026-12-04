@@ -11,6 +11,8 @@
   "homepage": "https://dev.contentflow.click/ai-apps.html",
   "documentationUrl": "https://dev.contentflow.click/ai-apps.html",
   "supportUrl": "mailto:support@contentflow.click",
+  "privacyPolicyUrl": "https://dev.contentflow.click/ai-apps.html#privacy",
+  "icon": ".claude-plugin/icon.png",
   "repository": "https://github.com/ContentflowSystem/contentflow-ai",
   "license": "MIT",
   "keywords": [
