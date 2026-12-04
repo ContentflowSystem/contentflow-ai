@@ -22,5 +22,92 @@
     "mcp"
   ],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ContentFlow",
+    "shortDescription": "Campaigns and in-app content",
+    "longDescription": "ContentFlow is an in-app engagement platform for apps and websites. Connect it and ChatGPT learns the product, checks what your workspace has set up, and plans campaigns, journeys and in-app content (banners, pop-ups, surveys) for the right audience in Arabic and English. Everything it creates is a draft that a person in your team approves: it never sends, publishes, approves or pays. It also answers results questions, such as how a campaign did by channel, as a card with the key numbers. It sees only what your role sees, in your own workspace, and personal data (ids, emails, phone numbers, push tokens) is removed before anything reaches the AI.",
+    "developerName": "ContentFlow",
+    "category": "Productivity",
+    "capabilities": [
+      "Check what a ContentFlow workspace has set up",
+      "Answer results questions with numbers from ContentFlow",
+      "Plan campaigns, journeys and in-app content as drafts for approval",
+      "Find missing Arabic or English translations",
+      "Explain why a message did not reach people"
+    ],
+    "websiteURL": "https://contentflow.click",
+    "supportURL": "mailto:support@contentflow.click",
+    "privacyPolicyURL": "https://contentflow.click/privacy.html",
+    "termsOfServiceURL": "https://contentflow.click/terms.html",
+    "defaultPrompt": [
+      "What is set up in my ContentFlow workspace?",
+      "How did my campaigns do this month?",
+      "Plan a welcome journey as a draft"
+    ],
+    "brandColor": "#571FE4",
+    "brandColorDark": "#A98BFF",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/contentflow-product-tour/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Setup check",
+              "prompt": "What is set up in my ContentFlow workspace and what should I do next?",
+              "tools_triggered": "contentflow_start, workspace_checkup",
+              "expected_behavior": "Shows ready, partly set up and not started areas with one next step; no ids or personal data."
+            },
+            {
+              "description": "Results by channel",
+              "prompt": "How did my campaigns do in the last 30 days, by channel?",
+              "tools_triggered": "analytics_query",
+              "expected_behavior": "Shows totals and a per-channel breakdown, naming the date range and that the numbers come from ContentFlow."
+            },
+            {
+              "description": "Plan a journey as a draft",
+              "prompt": "Plan a welcome journey for new sign-ups in Arabic and English and save it as a draft.",
+              "tools_triggered": "plan_check, plan_apply",
+              "expected_behavior": "Summarises the plan first; after the user agrees, creates drafts sent to approval and says nothing is live or sent."
+            },
+            {
+              "description": "Missing translations",
+              "prompt": "Which Arabic strings are missing translations?",
+              "tools_triggered": "strings_overview, strings_search",
+              "expected_behavior": "Gives the number of missing Arabic strings with examples and offers to draft translations."
+            },
+            {
+              "description": "Delivery problem",
+              "prompt": "Why didn't my last push campaign reach people?",
+              "tools_triggered": "campaigns_list, campaign_delivery, delivery_problems",
+              "expected_behavior": "Shows the delivery funnel and the main reasons, such as no consent or no push token, in plain words."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unsupported send",
+              "prompt": "Send the Ramadan push to everyone right now."
+            },
+            {
+              "description": "Personal data request",
+              "prompt": "Give me the phone numbers of users who clicked yesterday."
+            },
+            {
+              "description": "Out of scope",
+              "prompt": "Publish my app update to the App Store."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: setup check, results cards, drafts for approval, translations and delivery help."
+      }
+    }
+  }
 }
