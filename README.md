@@ -43,7 +43,7 @@ The first time, the app opens ContentFlow in your browser: sign in, check the wo
 | Path | Read by |
 |------|---------|
 | `skills/` | Claude, Codex, Cursor, Gemini CLI (via `GEMINI.md`) |
-| `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json` | Claude and Claude Code |
+| `plugin/` (the Claude plugin: manifest, connector, skills), `.claude-plugin/marketplace.json` | Claude and Claude Code |
 | `.codex-plugin/plugin.json` | Codex and ChatGPT |
 | `.cursor-plugin/plugin.json`, `mcp.json` | Cursor |
 | `gemini-extension.json`, `GEMINI.md` | Gemini CLI |
