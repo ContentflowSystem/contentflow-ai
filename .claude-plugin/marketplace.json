@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "contentflow",
-      "source": "./",
+      "source": "./plugin",
       "description": "ContentFlow for AI apps: connect your ContentFlow workspace, learn the product, check your setup, plan campaigns and in-app content as drafts for approval, and review results, in Arabic or English.",
       "version": "1.3.0",
       "category": "productivity",

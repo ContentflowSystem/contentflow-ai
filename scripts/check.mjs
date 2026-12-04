@@ -8,7 +8,7 @@ const json = (p) => {
   try { return JSON.parse(readFileSync(p, 'utf8')); } catch (e) { problems.push(`${p}: ${e.message}`); return {}; }
 };
 
-const claude = json('.claude-plugin/plugin.json');
+const claude = json('plugin/.claude-plugin/plugin.json');
 const codex = json('.codex-plugin/plugin.json');
 const cursor = json('.cursor-plugin/plugin.json');
 const gemini = json('gemini-extension.json');
@@ -16,16 +16,19 @@ const server = json('server.json');
 const market = json('.claude-plugin/marketplace.json');
 const version = claude.version;
 
-for (const [p, m] of [['.claude-plugin/plugin.json', claude], ['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini], ['server.json', server]]) {
+for (const [p, m] of [['plugin/.claude-plugin/plugin.json', claude], ['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini], ['server.json', server]]) {
   if (m.version !== version) problems.push(`${p}: version ${m.version} is not ${version}`);
 }
-for (const [p, m] of [['.claude-plugin/plugin.json', claude], ['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini]]) {
+for (const [p, m] of [['plugin/.claude-plugin/plugin.json', claude], ['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini]]) {
   if (m.name !== 'contentflow') problems.push(`${p}: name must be contentflow`);
   if (!m.description) problems.push(`${p}: no description`);
 }
 if (!/^[a-z0-9-]{1,64}$/.test(claude.name || '')) problems.push('claude plugin name');
-if (!claude.license) problems.push('.claude-plugin/plugin.json: no license');
-if (market.plugins?.[0]?.source !== './') problems.push('marketplace: plugin source must be ./');
+if (!claude.license) problems.push('plugin/.claude-plugin/plugin.json: no license');
+if (market.plugins?.[0]?.source !== './plugin') problems.push('marketplace: plugin source must be ./plugin');
+// The Claude plugin folder is a copy of the shared skills and connector: keep them identical.
+if (readFileSync('plugin/.mcp.json', 'utf8') !== readFileSync('.mcp.json', 'utf8')) problems.push('plugin/.mcp.json differs from .mcp.json');
+for (const d of readdirSync('skills')) if (readFileSync(join('plugin/skills', d, 'SKILL.md'), 'utf8') !== readFileSync(join('skills', d, 'SKILL.md'), 'utf8')) problems.push(`plugin/skills/${d} differs from skills/${d}`);
 for (const p of ['.mcp.json', 'mcp.json']) if (json(p).mcpServers?.contentflow?.url !== URL) problems.push(`${p}: contentflow url`);
 if (gemini.mcpServers?.contentflow?.httpUrl !== URL) problems.push('gemini-extension.json: httpUrl');
 if (server.remotes?.[0]?.url !== URL || server.remotes?.[0]?.type !== 'streamable-http') problems.push('server.json: remote');
@@ -52,6 +55,9 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
 const files = walk('.');
+// The directory accepts only Markdown, JSON and images inside the plugin folder.
+for (const f of walk('plugin')) if (!/\.(md|json|png)$/.test(f)) problems.push(`plugin folder: ${f} is not md, json or png`);
+
 if (files.length > 512) problems.push('more than 512 files');
 for (const f of files) {
   if (statSync(f).size > 256 * 1024) problems.push(`${f}: over 256 KiB`);
