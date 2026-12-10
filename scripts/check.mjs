@@ -14,9 +14,11 @@ const cursor = json('.cursor-plugin/plugin.json');
 const gemini = json('gemini-extension.json');
 const server = json('server.json');
 const market = json('.claude-plugin/marketplace.json');
-const version = claude.version;
+const version = codex.version;
+// The Claude plugin is versioned on its own (the directory re-reviews each version).
+if (market.plugins?.[0]?.version !== claude.version) problems.push('marketplace: version differs from plugin/.claude-plugin/plugin.json');
 
-for (const [p, m] of [['plugin/.claude-plugin/plugin.json', claude], ['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini], ['server.json', server]]) {
+for (const [p, m] of [['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini], ['server.json', server]]) {
   if (m.version !== version) problems.push(`${p}: version ${m.version} is not ${version}`);
 }
 for (const [p, m] of [['plugin/.claude-plugin/plugin.json', claude], ['.codex-plugin/plugin.json', codex], ['.cursor-plugin/plugin.json', cursor], ['gemini-extension.json', gemini]]) {
@@ -56,7 +58,7 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
 });
 const files = walk('.');
 // The directory accepts only Markdown, JSON and images inside the plugin folder.
-for (const f of walk('plugin')) if (!/\.(md|json|png)$/.test(f)) problems.push(`plugin folder: ${f} is not md, json or png`);
+for (const f of walk('plugin')) if (!/\.(md|json)$/.test(f)) problems.push(`plugin folder: ${f} is not md or json (the Claude directory refuses images it cannot check)`);
 
 if (files.length > 512) problems.push('more than 512 files');
 for (const f of files) {

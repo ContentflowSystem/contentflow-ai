@@ -1,7 +1,7 @@
 {
   "name": "contentflow",
   "displayName": "ContentFlow",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "ContentFlow for AI apps: connect your ContentFlow workspace, learn the product, check your setup, plan campaigns and in-app content as drafts for approval, and review results, in Arabic or English.",
   "author": {
     "name": "ContentFlow",
@@ -12,7 +12,6 @@
   "documentationUrl": "https://dev.contentflow.click/ai-apps.html",
   "supportUrl": "mailto:support@contentflow.click",
   "privacyPolicyUrl": "https://dev.contentflow.click/ai-apps.html#privacy",
-  "icon": ".claude-plugin/icon.png",
   "repository": "https://github.com/ContentflowSystem/contentflow-ai",
   "license": "MIT",
   "keywords": [
