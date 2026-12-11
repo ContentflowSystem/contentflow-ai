@@ -78,6 +78,9 @@ for (const f of plugin.functions || []) if (!names.has(f.name)) problems.push(`a
 if (json(`${ms}/manifest.json`).version !== version) problems.push('manifest.json: version');
 if (!agent.instructions) problems.push('declarativeAgent.json: instructions');
 
+for (const [k, v] of Object.entries(codex.interface ?? {})) {
+  if (/URL$/.test(k) && !/^https:\/\/[^\s@]+$/.test(String(v))) problems.push(`.codex-plugin: interface.${k} must be an https URL`);
+}
 // ChatGPT directory categories (developers.openai.com/plugins/deploy/submission-errors, plugin_category_unknown).
 const OPENAI_CATEGORIES = ['Productivity', 'Creativity', 'Developer Tools', 'Business & Operations', 'Data & Analytics', 'Communication', 'Education & Research', 'Security', 'Finance', 'Healthcare', 'Travel', 'Entertainment', 'Other'];
 if (!OPENAI_CATEGORIES.includes(codex.interface?.category)) problems.push(`.codex-plugin: category ${codex.interface?.category} is not an OpenAI category`);
