@@ -28,7 +28,7 @@
     "shortDescription": "Campaigns and in-app content",
     "longDescription": "ContentFlow is an in-app engagement platform for apps and websites. Connect it and ChatGPT learns the product, checks what your workspace has set up, and plans campaigns, journeys and in-app content (banners, pop-ups, surveys) for the right audience in Arabic and English. Everything it creates is a draft that a person in your team approves: it never sends, publishes, approves or pays. It also answers results questions, such as how a campaign did by channel, as a card with the key numbers. It sees only what your role sees, in your own workspace, and personal data (ids, emails, phone numbers, push tokens) is removed before anything reaches the AI.",
     "developerName": "ContentFlow",
-    "category": "Productivity",
+    "category": "Business & Operations",
     "capabilities": [
       "Check what a ContentFlow workspace has set up",
       "Answer results questions with numbers from ContentFlow",

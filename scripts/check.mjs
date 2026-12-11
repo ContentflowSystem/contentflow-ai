@@ -78,5 +78,8 @@ for (const f of plugin.functions || []) if (!names.has(f.name)) problems.push(`a
 if (json(`${ms}/manifest.json`).version !== version) problems.push('manifest.json: version');
 if (!agent.instructions) problems.push('declarativeAgent.json: instructions');
 
+// ChatGPT directory categories (developers.openai.com/plugins/deploy/submission-errors, plugin_category_unknown).
+const OPENAI_CATEGORIES = ['Productivity', 'Creativity', 'Developer Tools', 'Business & Operations', 'Data & Analytics', 'Communication', 'Education & Research', 'Security', 'Finance', 'Healthcare', 'Travel', 'Entertainment', 'Other'];
+if (!OPENAI_CATEGORIES.includes(codex.interface?.category)) problems.push(`.codex-plugin: category ${codex.interface?.category} is not an OpenAI category`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 console.log(`ok: version ${version}, ${skills.length} skills, ${tools.length} Microsoft tools, ${files.length} files`);
